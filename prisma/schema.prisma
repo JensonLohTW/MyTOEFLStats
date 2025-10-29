@@ -1,0 +1,59 @@
+// Prisma Schema for MyTOEFLStats
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// 練習記錄表（主表）
+model PracticeSession {
+  id          Int       @id @default(autoincrement())
+  date        DateTime  @default(now())
+  tpoNumber   Int       // TPO 編號（如 TPO 54）
+  module      String    // reading, listening, speaking, writing
+  totalScore  Float?    // 總分（0-30）
+  timeSpent   Int       // 耗時（秒）
+  notes       String?   // 訓練筆記
+
+  // 關聯：一個練習可以有多個部分
+  sections    SectionResult[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([date])
+  @@index([module])
+  @@index([tpoNumber])
+}
+
+// 模塊內部各部分的記錄（靈活結構）
+model SectionResult {
+  id              Int       @id @default(autoincrement())
+  sessionId       Int
+  sectionName     String    // 如 "Passage 1", "Conversation 1", "Task 1"
+  correctCount    Int       // 答對題數
+  totalQuestions  Int       // 總題數
+  score           Float?    // 該部分得分（可選）
+
+  // 關聯
+  session         PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+// 目標設定表
+model Goal {
+  id          Int       @id @default(autoincrement())
+  module      String    // reading, listening, speaking, writing
+  targetScore Float     // 目標分數（0-30）
+  targetDate  DateTime? // 目標達成日期
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([module, isActive])
+}
